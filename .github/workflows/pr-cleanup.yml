@@ -1,0 +1,55 @@
+# Tear down the ephemeral PR test agent when the pull request is closed
+# (merged or not), so the DEV project does not accumulate temp apps.
+name: PR Cleanup
+
+on:
+  pull_request:
+    types: [closed]
+    paths:
+      - "agent/**"
+      - "scripts/**"
+      - "config/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  cleanup:
+    name: Delete ephemeral PR agent
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Load DEV config
+        run: grep -vE '^\s*(#|$)' "config/dev.env" >> "$GITHUB_ENV"
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install CES client + cxas-scrapi
+        run: |
+          python -m pip install --upgrade pip
+          wget -q https://storage.googleapis.com/gassets-api-ai/ces-client-libraries/v1beta/ces-v1beta-py.tar
+          pip install ces-v1beta-py.tar
+          pip install -r requirements.txt
+
+      - name: Delete temp agent
+        run: |
+          cxas delete \
+            --display-name "[CI] PR-${{ github.event.pull_request.number }} ${{ github.repository }}" \
+            --project-id "$PROJECT_ID" \
+            --location "$LOCATION" || echo "No matching temp agent to delete."

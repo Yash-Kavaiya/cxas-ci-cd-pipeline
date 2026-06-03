@@ -1,0 +1,5 @@
+# CX Agent Studio (CES) tooling for the CI/CD pipeline.
+# NOTE: the pre-GA CES v1beta client (google-cloud-ces) is installed separately
+# from the official tarball in CI:
+#   https://storage.googleapis.com/gassets-api-ai/ces-client-libraries/v1beta/ces-v1beta-py.tar
+cxas-scrapi>=1.4.1

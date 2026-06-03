@@ -1,0 +1,71 @@
+{
+  "name": "voice_support_agent",
+  "displayName": "Voice Support Agent",
+  "description": "Sample CX Agent Studio (CES) voice agent managed via GitOps CI/CD. Replace the contents of this directory with `cxas pull` output from your authoring environment.",
+  "rootAgent": "root_agent",
+  "tools": [
+    "lookup_account",
+    "set_session_state"
+  ],
+
+  "_comment_model_settings": [
+    "Voice agents MUST use a '-live' (streaming) model for real-time",
+    "bidirectional audio. Text/chat agents can use a non-live model."
+  ],
+  "modelSettings": {
+    "model": "gemini-3.1-flash-live"
+  },
+
+  "languageSettings": {
+    "defaultLanguageCode": "en-US"
+  },
+  "timeZoneSettings": {
+    "timeZone": "America/New_York"
+  },
+
+  "_comment_audio_settings": [
+    "AUDIO: required for voice agents so speech synthesis behaves predictably.",
+    "toolExecutionMode PARALLEL reduces latency for independent tool calls."
+  ],
+  "audioProcessingConfig": {
+    "synthesizeSpeechConfigs": {
+      "en-US": {
+        "speakingRate": 1.0
+      }
+    }
+  },
+  "toolExecutionMode": "PARALLEL",
+
+  "_comment_logging_settings": [
+    "For VOICE agents, evaluationAudioRecordingConfig is required to run audio",
+    "evaluations. Point gcsBucket at a per-environment bucket (the deploy",
+    "pipeline does not template this value -- keep it environment-neutral or",
+    "override it in your authoring project before `cxas pull`)."
+  ],
+  "loggingSettings": {
+    "conversationLoggingSettings": {
+      "retentionWindow": "31536000s"
+    }
+  },
+
+  "evaluationMetricsThresholds": {
+    "goldenEvaluationMetricsThresholds": {
+      "turnLevelMetricsThresholds": {
+        "semanticSimilaritySuccessThreshold": 3,
+        "overallToolInvocationCorrectnessThreshold": 1
+      },
+      "toolMatchingSettings": {
+        "extraToolCallBehavior": "ALLOW"
+      }
+    },
+    "goldenHallucinationMetricBehavior": "DISABLED"
+  },
+
+  "variableDeclarations": [
+    {"name": "auth_status", "description": "Authentication status of the caller", "schema": {"type": "STRING", "default": ""}},
+    {"name": "account_id", "description": "Account identifier supplied by the telephony platform", "schema": {"type": "STRING", "default": ""}},
+    {"name": "customer_id", "description": "Customer identifier supplied by the telephony platform", "schema": {"type": "STRING", "default": ""}},
+    {"name": "_action_trigger", "description": "Internal trigger for deterministic callback actions", "schema": {"type": "STRING", "default": ""}},
+    {"name": "no_input_counter", "description": "Consecutive silence / no-input count for voice barge handling", "schema": {"type": "STRING", "default": "0"}}
+  ]
+}

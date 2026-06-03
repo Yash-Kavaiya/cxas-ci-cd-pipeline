@@ -1,0 +1,11 @@
+{
+  "name": "root_agent",
+  "displayName": "root_agent",
+  "instruction": "agents/root_agent/instruction.txt",
+  "_comment_tools": [
+    "end_session is a platform-provided SYSTEM tool -- reference it by name,",
+    "do NOT create a tool directory for it. The other tools are custom Python",
+    "function tools defined under tools/."
+  ],
+  "tools": ["set_session_state", "lookup_account", "end_session"]
+}

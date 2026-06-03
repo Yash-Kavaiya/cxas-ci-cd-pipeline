@@ -1,0 +1,10 @@
+{
+  "name": "set_session_state",
+  "displayName": "set_session_state",
+  "pythonFunction": {
+    "name": "set_session_state",
+    "pythonCode": "tools/set_session_state/python_function/python_code.py",
+    "description": "Writes one or more values into the session state (for example auth_status). Use to record decisions the agent has made so callbacks and other tools can react to them."
+  },
+  "executionType": "SYNCHRONOUS"
+}

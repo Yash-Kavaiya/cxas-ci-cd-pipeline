@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Credentials — never commit these
+*.json.key
+service-account*.json
+application_default_credentials.json
+gha-creds-*.json
+
+# Local export / build artifacts
+.export-tmp/
+*.zip
+ces-v1beta-py.tar
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

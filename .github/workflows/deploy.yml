@@ -1,0 +1,65 @@
+# Promotion pipeline: dev -> qa -> uat -> prod.
+#
+#   * push to main          -> auto-deploy to DEV only.
+#   * "Run workflow" (manual) -> deploy sequentially up to the chosen target.
+#
+# Each stage runs in its GitHub Environment; add Required Reviewers (and a wait
+# timer for prod) in repo Settings -> Environments to gate each promotion.
+name: Deploy Voice Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Promote sequentially up to and including this environment"
+        type: choice
+        default: dev
+        options: [dev, qa, uat, prod]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  dev:
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: dev
+    secrets: inherit
+
+  qa:
+    needs: dev
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      contains(fromJSON('["qa","uat","prod"]'), github.event.inputs.target_environment)
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: qa
+    secrets: inherit
+
+  uat:
+    needs: qa
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      contains(fromJSON('["uat","prod"]'), github.event.inputs.target_environment)
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: uat
+    secrets: inherit
+
+  prod:
+    needs: uat
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.target_environment == 'prod'
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: prod
+    secrets: inherit

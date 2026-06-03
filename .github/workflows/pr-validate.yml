@@ -1,0 +1,57 @@
+# Pull-request gate: lint the agent and run the CI test lifecycle against an
+# ephemeral copy of the agent in the DEV project. The temp app is named after
+# the PR so re-pushes update it in place; pr-cleanup.yml removes it on close.
+name: PR Validate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "agent/**"
+      - "scripts/**"
+      - "config/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: pr-validate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint + CI test (ephemeral)
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Load DEV config
+        run: grep -vE '^\s*(#|$)' "config/dev.env" >> "$GITHUB_ENV"
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install CES client + cxas-scrapi
+        run: |
+          python -m pip install --upgrade pip
+          wget -q https://storage.googleapis.com/gassets-api-ai/ces-client-libraries/v1beta/ces-v1beta-py.tar
+          pip install ces-v1beta-py.tar
+          pip install -r requirements.txt
+
+      - name: Lint + CI test
+        run: ./scripts/ci_test.sh dev "[CI] PR-${{ github.event.pull_request.number }} ${{ github.repository }}"

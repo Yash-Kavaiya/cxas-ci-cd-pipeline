@@ -1,0 +1,49 @@
+# Tool tests run by `cxas ci-test` against an ephemeral copy of the agent.
+# Each test invokes a tool with `args`, optionally seeding session state via
+# `context`, and asserts on the JSON response with jsonpath expectations.
+# Operators: equals, contains, greater_than, less_than, length_equals,
+#            length_greater_than, length_less_than, is_null, is_not_null.
+tests:
+  - name: lookup_account_blocks_unauthenticated_callers
+    tool: lookup_account
+    args:
+      account_id: "9820598207"
+    context:
+      auth_status: ""
+    expectations:
+      response:
+        - path: "$.status"
+          operator: equals
+          value: error
+
+  - name: lookup_account_returns_details_when_authenticated
+    tool: lookup_account
+    args:
+      account_id: "9820598207"
+    context:
+      auth_status: authenticated
+    expectations:
+      response:
+        - path: "$.status"
+          operator: equals
+          value: success
+        - path: "$.account.account_id"
+          operator: equals
+          value: "9820598207"
+        - path: "$.account.service_status"
+          operator: is_not_null
+
+  - name: set_session_state_records_auth
+    tool: set_session_state
+    args:
+      key: auth_status
+      value: authenticated
+    expectations:
+      response:
+        - path: "$.status"
+          operator: equals
+          value: success
+      variables:
+        - path: "auth_status"
+          operator: equals
+          value: authenticated

@@ -1,0 +1,54 @@
+# Reusable deploy job. Called once per environment by deploy.yml.
+# The `environment:` binding pulls that environment's protection rules
+# (required reviewers, wait timers) AND its scoped secrets.
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "Target environment (dev | qa | uat | prod)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write   # required for Workload Identity Federation
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Load environment config
+        run: grep -vE '^\s*(#|$)' "config/${{ inputs.environment }}.env" >> "$GITHUB_ENV"
+
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install CES client + cxas-scrapi
+        run: |
+          python -m pip install --upgrade pip
+          # Pre-GA CES v1beta client is distributed as a tarball (official docs).
+          wget -q https://storage.googleapis.com/gassets-api-ai/ces-client-libraries/v1beta/ces-v1beta-py.tar
+          pip install ces-v1beta-py.tar
+          pip install -r requirements.txt
+
+      - name: Deploy & promote voice agent
+        run: ./scripts/deploy.sh "${{ inputs.environment }}"
